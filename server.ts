@@ -5,6 +5,7 @@ import { createServer as createViteServer } from 'vite';
 import { analyzeAudioWithFfmpeg, renderVetNotProjectToMp4, slugifyTurkish } from './src/server/mp4Pipeline.ts';
 import { buildStandaloneHtmlString } from './src/server/standaloneBuilder.ts';
 import { INITIAL_VETNOT_PROJECTS, VetNotProject } from './src/engine/projectCatalog.ts';
+import { validateProjectSceneIntegrity } from './src/engine/semanticSceneResolver.ts';
 import { DEFAULT_SUBTITLE_SETTINGS, SubtitleSettings } from './src/engine/subtitleEngine.ts';
 
 async function startServer() {
@@ -128,17 +129,50 @@ async function startServer() {
         };
       };
       const resolvedProject = project ?? INITIAL_VETNOT_PROJECTS[0];
+      if (
+        !resolvedProject ||
+        typeof resolvedProject !== 'object' ||
+        typeof resolvedProject.script !== 'string' ||
+        !Array.isArray(resolvedProject.scenes)
+      ) {
+        return res.status(400).json({ error: 'Geçersiz proje verisi.' });
+      }
+
+      const integrity = validateProjectSceneIntegrity(resolvedProject);
+      const warnings = integrity.issues.filter((i) => i.severity === 'warning');
+      const errors = integrity.issues.filter((i) => i.severity === 'error');
+
+      if (warnings.length > 0) {
+        console.warn(
+          `[VetNot][Integrity] "${resolvedProject.id}" skor=${integrity.score}, ${warnings.length} uyarı:`,
+          warnings.map((w) => `[${w.code}:${w.sceneId}] ${w.message}`)
+        );
+      }
+      if (!integrity.isValid) {
+        console.error(
+          `[VetNot][Integrity] "${resolvedProject.id}" render engellendi (${errors.length} hata):`,
+          errors.map((e) => `[${e.code}:${e.sceneId}] ${e.message}`)
+        );
+        return res.status(422).json({
+          error: 'Anlatım–sahne bütünlük kontrolü başarısız oldu.',
+          integrity,
+          errors,
+          warnings,
+        });
+      }
+
       const resolvedSubtitles = subtitleSettings ?? DEFAULT_SUBTITLE_SETTINGS;
 
       let safeNarrationPath: string | null = null;
       if (narrationPath && typeof narrationPath === 'string') {
         const publicRoot = path.resolve(process.cwd(), 'public');
+        const uploadsRoot = path.resolve(publicRoot, 'uploads');
         const rel = narrationPath.replace(/^\/+/, '');
         const directPublicCandidate = path.resolve(publicRoot, rel);
-        const uploadsCandidate = path.resolve(publicRoot, 'uploads', path.basename(narrationPath));
+        const uploadsCandidate = path.resolve(uploadsRoot, path.basename(narrationPath));
         if (directPublicCandidate.startsWith(publicRoot + path.sep) && fs.existsSync(directPublicCandidate)) {
           safeNarrationPath = directPublicCandidate;
-        } else if (fs.existsSync(uploadsCandidate)) {
+        } else if (uploadsCandidate.startsWith(uploadsRoot + path.sep) && fs.existsSync(uploadsCandidate)) {
           safeNarrationPath = uploadsCandidate;
         }
       }
@@ -153,6 +187,8 @@ async function startServer() {
       res.json({
         ...result,
         downloadUrl: `/api/download-mp4?file=${encodeURIComponent(path.basename(result.mp4Path))}`,
+        integrity,
+        warnings,
       });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'MP4 üretimi başarısız.' });

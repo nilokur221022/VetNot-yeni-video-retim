@@ -445,6 +445,9 @@ export function drawVetNotCat(
   const blinkOpen = blinkCycle > 3.85 ? Math.abs(Math.cos((blinkCycle - 3.85) * 20)) : 1;
 
   const isLying = anim === 'liePurr' || anim === 'curledSleep';
+  const isKnead = anim === 'kneadBlanket' || anim === 'kneadLap';
+  const isPawScent = anim === 'pawScentCheck';
+  const isScratchPost = anim === 'scratchPost';
   const isRubStretch = anim === 'rubStretch' || anim === 'stretch';
   const isCrouch = anim === 'crouchHide' || anim === 'poopPosture' || anim === 'sniff';
   const isMoving = anim === 'walk' || anim === 'runZoomies';
@@ -523,6 +526,205 @@ export function drawVetNotCat(
     neckPos = { x: 30, y: -34 };
     backPos = { x: -6, y: -56 };
     drawVideoCatHead(ctx, headPos.x, headPos.y, 0.04, orient, anim === 'curledSleep' ? 'sleepy' : expression, blinkOpen, t, lineW);
+  } else if (isKnead) {
+    // Phase-shifted alternating front-paw kneading (sin/cos + π) on plush blanket or cozy lap throw
+    const isLap = anim === 'kneadLap';
+    const phase = t * 5.6;
+    const pressL = Math.max(0, Math.sin(phase));
+    const pressR = Math.max(0, Math.sin(phase + Math.PI));
+    const bob = Math.cos(phase * 2) * 2.2;
+    const tailWag = Math.sin(t * 3.1) * 11;
+
+    // Plush surface beneath Mırmır (teal blanket or cream lap throw)
+    ctx.save();
+    ctx.fillStyle = isLap ? '#FFF8E6' : '#0F766E';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.roundRect(-80, -24, 160, 32, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = isLap ? '#A7F3D0' : '#99F6E4';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([8, 7]);
+    ctx.beginPath();
+    ctx.roundRect(-68, -17, 136, 18, 9);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Dynamic compression dimples under each pressing paw
+    ctx.fillStyle = 'rgba(11, 47, 58, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(-18, -6 + pressL * 3, 15 + pressL * 4, 5 + pressL * 1.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(18, -6 + pressR * 3, 15 + pressR * 4, 5 + pressR * 1.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Curled happy tail behind torso
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-40, -34 + bob);
+    ctx.bezierCurveTo(-82, -46 + bob, -86 + tailWag * 0.4, -104, -56 + tailWag * 0.5, -114);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 18;
+    ctx.stroke();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 11;
+    ctx.stroke();
+    ctx.restore();
+
+    // Rounded seated torso gently swaying with kneading rhythm
+    ctx.fillStyle = '#F59E0B';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lineW;
+    ctx.beginPath();
+    ctx.ellipse(0, -56 + bob, 44, 40, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFF7E6';
+    ctx.beginPath();
+    ctx.ellipse(orient.profileFactor * 4, -50 + bob, 22, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tabby side stripes
+    ctx.strokeStyle = '#C2510A';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(dir * 40, -64 + bob);
+      ctx.lineTo(dir * 27, -60 + bob);
+      ctx.moveTo(dir * 42, -48 + bob);
+      ctx.lineTo(dir * 29, -45 + bob);
+      ctx.stroke();
+    }
+
+    // Alternating kneading front paws
+    for (const [px, press] of [
+      [-17, pressL],
+      [17, pressR],
+    ] as [number, number][]) {
+      const pawY = -2 - (1 - press) * 16;
+      drawTaperedLimb(ctx, { x: px, y: -56 + bob }, { x: px, y: pawY - 6 }, 10.5, 8.5, '#F59E0B', INK, 3.5);
+      ctx.save();
+      ctx.translate(px, pawY);
+      ctx.scale(1 + press * 0.14, 1 - press * 0.1);
+      ctx.fillStyle = '#FFF7E6';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12.5, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Subtle mint press ripple
+      if (press > 0.62) {
+        ctx.strokeStyle = '#A7F3D0';
+        ctx.lineWidth = 2.6;
+        ctx.globalAlpha = (press - 0.62) * 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 19 + press * 8, 6.5, 0, 0, Math.PI);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawMirmirCollar(ctx, orient.profileFactor * 4, -84 + bob, 0, 44);
+    headPos = { x: orient.profileFactor * 5, y: -112 + bob + breath * 0.4 };
+    neckPos = { x: 0, y: -84 + bob };
+    backPos = { x: 0, y: -96 + bob };
+    drawVideoCatHead(
+      ctx,
+      headPos.x,
+      headPos.y,
+      Math.sin(t * 2.6) * 0.04,
+      orient,
+      isLap ? 'sleepy' : expression,
+      blinkOpen,
+      t,
+      lineW
+    );
+  } else if (isScratchPost) {
+    // Sisal scratching post column directly in front of Mırmır + alternating vertical rake strokes
+    const rakeL = Math.sin(t * 7.2);
+    const rakeR = Math.sin(t * 7.2 + Math.PI);
+    const bodyStretch = Math.sin(t * 3.6) * 3;
+
+    // Compact sisal scratching post
+    ctx.save();
+    ctx.fillStyle = '#D6B98C';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.roundRect(42, -162, 34, 160, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#A17E4E';
+    ctx.lineWidth = 2.4;
+    for (let sy = -150; sy < -12; sy += 14) {
+      ctx.beginPath();
+      ctx.moveTo(45, sy);
+      ctx.lineTo(73, sy + 5);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#0F766E';
+    ctx.beginPath();
+    ctx.roundRect(24, -14, 70, 16, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Raised tail
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-36, -54);
+    ctx.bezierCurveTo(-76, -86, -70, -138, -42, -146);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 17;
+    ctx.stroke();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 10.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Hind legs planted
+    for (const lx of [-24, -4]) {
+      drawTaperedLimb(ctx, { x: lx, y: -42 }, { x: lx - 4, y: -2 }, 11, 8.5, '#F59E0B', INK, 3.6);
+    }
+
+    // Stretched upright-diagonal torso leaning into the post
+    ctx.fillStyle = '#F59E0B';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lineW;
+    ctx.beginPath();
+    ctx.ellipse(2, -78 + bodyStretch * 0.4, 34, 52, 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Alternating front paws raking down sisal column
+    for (const [yOff, rake] of [
+      [-108, rakeL],
+      [-92, rakeR],
+    ] as [number, number][]) {
+      const targetY = yOff + rake * 20;
+      drawTaperedLimb(ctx, { x: 18, y: -96 }, { x: 46, y: targetY }, 10, 8, '#F59E0B', INK, 3.4);
+      ctx.fillStyle = '#FFF7E6';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.ellipse(48, targetY, 10, 7.5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    drawMirmirCollar(ctx, 18, -116, 0.25, 42);
+    headPos = { x: 12, y: -146 + bodyStretch * 0.5 };
+    neckPos = { x: 18, y: -116 };
+    backPos = { x: -16, y: -88 };
+    drawVideoCatHead(ctx, headPos.x, headPos.y, -0.1, orient, expression, blinkOpen, t, lineW);
   } else if (isRubStretch) {
     const bob = Math.sin(t * 3.5) * 3;
     const wag = Math.sin(t * 4) * 10;
@@ -842,7 +1044,49 @@ export function drawVetNotCat(
 
     const isPawPlay = anim === 'pawPlay';
     for (const lx of [-15, 15]) {
-      if (isPawPlay && lx === 15) {
+      if (isPawScent && lx === 15) {
+        // Close-focus raised paw showing pink toe beans + expanding mint scent waves
+        const liftY = -68 + Math.sin(t * 3.8) * 6;
+        const reachX = 32;
+        drawTaperedLimb(ctx, { x: 15, y: -56 }, { x: reachX, y: liftY }, 11, 9, '#F59E0B', INK, 3.6);
+        // Radiating scent rings from interdigital glands
+        for (let ri = 0; ri < 3; ri++) {
+          const rp = (t * 0.95 + ri * 0.33) % 1;
+          ctx.save();
+          ctx.strokeStyle = ri % 2 === 0 ? '#0F766E' : '#34D399';
+          ctx.globalAlpha = (1 - rp) * 0.85;
+          ctx.lineWidth = 2.6 - rp * 1.4;
+          ctx.beginPath();
+          ctx.arc(reachX + 6, liftY - 2, 16 + rp * 34, -0.9, Math.PI * 0.65);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(reachX + 4, liftY - 2);
+        ctx.rotate(-0.28);
+        ctx.fillStyle = '#FFF7E6';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 16, 13.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Pink central pad + 3 tiny toe beans
+        ctx.fillStyle = '#FB7185';
+        ctx.beginPath();
+        ctx.arc(0, 3, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        for (const [bx, by] of [
+          [-6.5, -4],
+          [0, -6.5],
+          [6.5, -4],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (isPawPlay && lx === 15) {
         const liftY = -88 + Math.sin(t * 9) * 14;
         const reachX = 34 + Math.cos(t * 7) * 8;
         drawTaperedLimb(ctx, { x: 15, y: -58 }, { x: reachX, y: liftY }, 10.5, 8.5, '#F59E0B', INK, 3.6);

@@ -44,6 +44,13 @@ import {
   CharacterExpression,
 } from '../characters/characterRegistry.ts';
 import { drawVetNotCharacter } from '../characters/characterRenderer.ts';
+import {
+  ProjectIntegrityReport,
+  ResolvedSceneSemantic,
+  resolveSceneSemanticSpec,
+  sceneRequiresDedicatedSemanticLayer,
+  validateProjectSceneIntegrity,
+} from './semanticSceneResolver.ts';
 
 function easeOutCubic(t: number): number {
   const c = Math.max(0, Math.min(1, t));
@@ -61,6 +68,7 @@ export interface TimelineSceneSegment {
   scene: VetNotSceneSpec;
   start: number;
   end: number;
+  semantic?: ResolvedSceneSemantic;
 }
 
 export interface TimelineSentenceSegment {
@@ -75,6 +83,7 @@ export interface MasterTimeline {
   sentences: TimelineSentenceSegment[];
   scenes: TimelineSceneSegment[];
   allWords: TimedWord[];
+  integrity?: ProjectIntegrityReport;
 }
 
 export function buildMasterTimeline(project: VetNotProject): MasterTimeline {
@@ -144,8 +153,216 @@ export function buildMasterTimeline(project: VetNotProject): MasterTimeline {
     }
   }
 
+  const integrity = validateProjectSceneIntegrity(project);
+  for (let i = 0; i < scenes.length; i++) {
+    const seg = scenes[i];
+    const resolvedFromReport = integrity.resolvedScenes[i];
+    const sentenceText = sentences
+      .filter((s) => s.end > seg.start && s.start < seg.end)
+      .map((s) => s.text)
+      .join(' ');
+    seg.semantic =
+      resolvedFromReport ?? resolveSceneSemanticSpec(seg.scene, sentenceText, i);
+  }
+
   const allWords = sentences.flatMap((s) => s.words);
-  return { durationSec, sentences, scenes, allWords };
+  return { durationSec, sentences, scenes, allWords, integrity };
+}
+
+function drawSemanticPropLayer(
+  ctx: CanvasRenderingContext2D,
+  scene: VetNotSceneSpec,
+  localTime: number,
+  clampedTime: number,
+  semantic?: ResolvedSceneSemantic
+): void {
+  const effectiveAnim = semantic?.effectiveAnimation ?? scene.animation;
+  const intent = scene.visualIntent ?? semantic?.visualIntent;
+  const ink = VET_NOT_PALETTE.ink;
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  if (effectiveAnim === 'kneadBlanket' || intent === 'kneading_blanket') {
+    // Dedicated plush quilted blanket surface with rhythmic kneading dimples
+    const bx = 540;
+    const by = 1298;
+    const pressL = Math.max(0, Math.sin(clampedTime * 5.2));
+    const pressR = Math.max(0, Math.sin(clampedTime * 5.2 + Math.PI));
+
+    // Soft cast shadow
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 76, 365, 58, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Blanket fold base
+    ctx.fillStyle = VET_NOT_PALETTE.teal;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(bx - 350, by + 40);
+    ctx.quadraticCurveTo(bx - 210, by - 48, bx, by - 36);
+    ctx.quadraticCurveTo(bx + 220, by - 48, bx + 350, by + 40);
+    ctx.quadraticCurveTo(bx + 220, by + 88, bx, by + 82);
+    ctx.quadraticCurveTo(bx - 220, by + 88, bx - 350, by + 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Stitched quilt band
+    ctx.strokeStyle = VET_NOT_PALETTE.mint;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.moveTo(bx - 290, by + 16);
+    ctx.quadraticCurveTo(bx, by - 12, bx + 290, by + 16);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Left / right kneading pressure ripples
+    const drawRipple = (rx: number, ry: number, amt: number) => {
+      if (amt < 0.08) return;
+      ctx.save();
+      ctx.strokeStyle = VET_NOT_PALETTE.mint;
+      ctx.lineWidth = 4;
+      ctx.globalAlpha = 0.25 + (1 - amt) * 0.55;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, 28 + amt * 42, 10 + amt * 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawRipple(bx - 92, by - 10 + pressL * 10, pressL);
+    drawRipple(bx + 92, by - 10 + pressR * 10, pressR);
+  } else if (effectiveAnim === 'kneadLap' || intent === 'kneading_lap') {
+    // Cream sofa throw draped across owner lap + warm heartbeat glow
+    const lx = 540;
+    const ly = 1308;
+    const pulse = 0.5 + 0.5 * Math.sin(clampedTime * 4.1);
+
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(lx, ly + 82, 345, 52, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sofa cushion backing
+    ctx.fillStyle = '#93C5FD';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(lx - 320, ly - 52, 640, 126, 48);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream woven lap throw overlay
+    ctx.fillStyle = VET_NOT_PALETTE.cream;
+    ctx.beginPath();
+    ctx.moveTo(lx - 260, ly - 46);
+    ctx.quadraticCurveTo(lx, ly - 74 + pulse * 4, lx + 260, ly - 46);
+    ctx.lineTo(lx + 240, ly + 68);
+    ctx.quadraticCurveTo(lx, ly + 92, lx - 240, ly + 68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Warm stitched hem
+    ctx.strokeStyle = VET_NOT_PALETTE.gold;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([12, 9]);
+    ctx.beginPath();
+    ctx.moveTo(lx - 210, ly + 42);
+    ctx.quadraticCurveTo(lx, ly + 60, lx + 210, ly + 42);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (effectiveAnim === 'pawScentCheck' || intent === 'paw_scent_closeup') {
+    // Macro paw-pad inset badge with radiating #A7F3D0 scent waves
+    const px = 805;
+    const py = 1090;
+    const entry = easeOutBack(Math.min(1, localTime / 0.45));
+    const wavePhase = (clampedTime * 1.4) % 1;
+
+    ctx.translate(px, py);
+    ctx.scale(0.86 + entry * 0.14, 0.86 + entry * 0.14);
+
+    // Outer macro circle
+    ctx.fillStyle = VET_NOT_PALETTE.cream;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(0, 0, 118, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Accent ring
+    ctx.strokeStyle = VET_NOT_PALETTE.teal;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 102, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Concentric mint scent waves
+    for (let w = 0; w < 3; w++) {
+      const wp = (wavePhase + w / 3) % 1;
+      ctx.save();
+      ctx.strokeStyle = VET_NOT_PALETTE.mint;
+      ctx.lineWidth = 6 * (1 - wp * 0.45);
+      ctx.globalAlpha = (1 - wp) * 0.85;
+      ctx.beginPath();
+      ctx.arc(0, 4, 42 + wp * 56, -Math.PI * 0.9, -Math.PI * 0.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Main paw pad + 3 toe beans
+    ctx.fillStyle = '#FB7185';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, 26, 36, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const beans = [
+      [-32, -16],
+      [0, -28],
+      [32, -16],
+    ];
+    for (const [bx, by] of beans) {
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 14, 17, bx * 0.008, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (effectiveAnim === 'scratchPost') {
+    // Sisal vertical post cue badge on stage side
+    const sx = 835;
+    const sy = 1230;
+    ctx.fillStyle = VET_NOT_PALETTE.cream;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(sx - 56, sy + 72, 112, 30, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#D9B88C';
+    ctx.beginPath();
+    ctx.roundRect(sx - 24, sy - 110, 48, 186, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#926F3F';
+    ctx.lineWidth = 3;
+    for (let y = sy - 88; y <= sy + 60; y += 16) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 20, y);
+      ctx.lineTo(sx + 20, y + 6);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
 }
 
 function drawSceneCardAndProps(
@@ -154,10 +371,15 @@ function drawSceneCardAndProps(
   localTime: number,
   sceneDuration: number,
   clampedTime: number,
-  typography: CardTypographyOptions
+  typography: CardTypographyOptions,
+  semantic?: ResolvedSceneSemantic
 ): void {
   const p = Math.max(0, Math.min(1, localTime / Math.max(0.5, sceneDuration)));
   const cardBackground = typography.cardBackground ?? 'paper';
+
+  if (sceneRequiresDedicatedSemanticLayer(scene, semantic)) {
+    drawSemanticPropLayer(ctx, scene, localTime, clampedTime, semantic);
+  }
 
   switch (scene.preset) {
     case 'purrHookCushion':

@@ -52,7 +52,11 @@ export type CharacterAnimation =
   | 'crossedArms'
   | 'thinkingChin'
   | 'holdClipboard'
-  | 'tremble';
+  | 'tremble'
+  | 'kneadBlanket'
+  | 'kneadLap'
+  | 'pawScentCheck'
+  | 'scratchPost';
 
 export type DogAppearanceMode = 'naturalQuadruped' | 'anthropomorphicMascot';
 

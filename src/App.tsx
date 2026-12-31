@@ -90,6 +90,8 @@ export default function App() {
     text: string;
     downloadUrl?: string;
     downloadName?: string;
+    warnings?: string[];
+    integrityScore?: number;
   } | null>(null);
 
   // Uploaded ElevenLabs narration per project
@@ -438,26 +440,69 @@ export default function App() {
           audioMix,
         }),
       });
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error || 'MP4 üretimi başarısız.');
+      const json = await resp.json().catch(() => ({} as Record<string, unknown>));
+      const formatIssueList = (raw: unknown): string[] => {
+        if (!Array.isArray(raw)) return [];
+        return raw
+          .map((item) => {
+            if (typeof item === 'string') return item.trim();
+            if (item && typeof item === 'object') {
+              const obj = item as { code?: string; sceneId?: string; message?: string };
+              const msg = typeof obj.message === 'string' ? obj.message.trim() : '';
+              if (!msg) return '';
+              const prefix =
+                obj.code || obj.sceneId
+                  ? `[${[obj.code, obj.sceneId].filter(Boolean).join(':')}] `
+                  : '';
+              return `${prefix}${msg}`;
+            }
+            return '';
+          })
+          .filter(Boolean);
+      };
 
-      const dlUrl = json.downloadUrl ?? json.mp4Url;
+      const rawScore = (json as { integrity?: { score?: unknown } })?.integrity?.score;
+      const integrityScore = typeof rawScore === 'number' && Number.isFinite(rawScore) ? rawScore : undefined;
+      const parsedWarnings = formatIssueList((json as { warnings?: unknown })?.warnings);
+      const parsedErrors = formatIssueList((json as { errors?: unknown })?.errors);
+      const scoreSuffix = integrityScore !== undefined ? ` · Bütünlük ${integrityScore}/100` : '';
+
+      if (!resp.ok) {
+        const errMsg =
+          typeof (json as { error?: unknown })?.error === 'string' &&
+          (json as { error: string }).error.trim()
+            ? (json as { error: string }).error.trim()
+            : 'MP4 üretimi başarısız.';
+        const combinedIssues = [...parsedErrors, ...parsedWarnings];
+        setActionBanner({
+          type: 'error',
+          text: `${errMsg}${scoreSuffix}`,
+          warnings: combinedIssues.length > 0 ? combinedIssues : undefined,
+          integrityScore,
+        });
+        return;
+      }
+
+      const dlUrl = (json as { downloadUrl?: string; mp4Url?: string }).downloadUrl ?? (json as { mp4Url?: string }).mp4Url;
       const dlName = `${activeProject.id}${draft720p ? '-720p-taslak' : ''}.mp4`;
-      await downloadMp4Blob(dlUrl, dlName);
+      await downloadMp4Blob(dlUrl!, dlName);
 
       if (!draft720p) {
         setReadyMp4({
           fileName: dlName,
           sizeMb: 0,
-          downloadUrl: dlUrl,
+          downloadUrl: dlUrl!,
         });
       }
 
+      const okJson = json as { frameCount?: number; measuredLufs?: string };
       setActionBanner({
         type: 'info',
-        text: `${draft720p ? '720p Taslak' : '1080p MP4'} hazır (${json.frameCount} kare · ${json.measuredLufs}).`,
+        text: `${draft720p ? '720p Taslak' : '1080p MP4'} hazır (${okJson.frameCount} kare · ${okJson.measuredLufs})${scoreSuffix}.`,
         downloadUrl: dlUrl,
         downloadName: dlName,
+        warnings: parsedWarnings.length > 0 ? parsedWarnings : undefined,
+        integrityScore,
       });
     } catch (err) {
       setActionBanner({
@@ -832,32 +877,51 @@ export default function App() {
                       </button>
                     )}
                     {actionBanner && (
-                      <div
-                        className={`text-xs px-2.5 py-1 rounded-lg border flex items-center gap-2 ${
-                          actionBanner.type === 'error'
-                            ? 'bg-red-950/60 border-red-700/60 text-red-200'
-                            : 'bg-emerald-950/60 border-emerald-700/60 text-emerald-200'
-                        }`}
-                      >
-                        <span>{actionBanner.text}</span>
-                        {actionBanner.downloadUrl && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              downloadMp4Blob(
-                                actionBanner.downloadUrl!,
-                                actionBanner.downloadName ?? 'vet-not.mp4'
-                              ).catch((err) => {
-                                setActionBanner({
-                                  type: 'error',
-                                  text: err instanceof Error ? err.message : 'MP4 indirilemedi.',
+                      <div className="flex flex-col gap-1.5 items-end max-w-xl">
+                        <div
+                          className={`text-xs px-2.5 py-1 rounded-lg border flex items-center gap-2 ${
+                            actionBanner.type === 'error'
+                              ? 'bg-red-950/60 border-red-700/60 text-red-200'
+                              : 'bg-emerald-950/60 border-emerald-700/60 text-emerald-200'
+                          }`}
+                        >
+                          <span>{actionBanner.text}</span>
+                          {actionBanner.downloadUrl && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                downloadMp4Blob(
+                                  actionBanner.downloadUrl!,
+                                  actionBanner.downloadName ?? 'vet-not.mp4'
+                                ).catch((err) => {
+                                  setActionBanner({
+                                    type: 'error',
+                                    text: err instanceof Error ? err.message : 'MP4 indirilemedi.',
+                                  });
                                 });
-                              });
-                            }}
-                            className="underline font-bold text-white cursor-pointer"
-                          >
-                            İndir
-                          </button>
+                              }}
+                              className="underline font-bold text-white cursor-pointer"
+                            >
+                              İndir
+                            </button>
+                          )}
+                        </div>
+                        {actionBanner.warnings && actionBanner.warnings.length > 0 && (
+                          <div className="w-full text-xs px-3 py-2 rounded-lg border bg-amber-950/70 border-amber-600/60 text-amber-100">
+                            <div className="font-semibold text-amber-300 mb-1">
+                              Sahne Bütünlük Uyarıları ({actionBanner.warnings.length})
+                            </div>
+                            <ul className="list-disc list-inside space-y-0.5 text-amber-100/95">
+                              {actionBanner.warnings.slice(0, 4).map((w, idx) => (
+                                <li key={`${idx}-${w.slice(0, 16)}`}>{w}</li>
+                              ))}
+                            </ul>
+                            {actionBanner.warnings.length > 4 && (
+                              <div className="mt-1 text-[11px] text-amber-300/90">
+                                +{actionBanner.warnings.length - 4} daha fazla uyarı
+                              </div>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}

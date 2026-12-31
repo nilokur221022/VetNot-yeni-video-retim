@@ -127,6 +127,19 @@ export interface VetNotSceneSpec {
   expression: CharacterExpression;
   animation: CharacterAnimation;
   foleyCue: 'purr' | 'pawTap' | 'chime' | 'heartbeat' | 'alert' | 'none';
+  visualIntent?:
+    | 'kneading_blanket'
+    | 'kneading_lap'
+    | 'paw_scent_closeup'
+    | 'lactose_warning'
+    | 'vet_triage'
+    | 'scent_marking'
+    | 'zoomies_energy'
+    | 'general_info';
+  requiredProps?: Array<
+    'blanket' | 'couchThrow' | 'milkBowl' | 'stethoscope' | 'scratchPost' | 'cardboardBox'
+  >;
+  matchPolicy?: 'strict' | 'guided' | 'card_only';
 }
 
 export interface HookCandidate {
@@ -2452,8 +2465,11 @@ export const INITIAL_VETNOT_PROJECTS: VetNotProject[] = [
         primaryCharacter: 'VETNOT_CAT_01',
         characterAngle: 'frontThreeQuarter',
         expression: 'happy',
-        animation: 'sit',
+        animation: 'kneadBlanket',
         foleyCue: 'purr',
+        visualIntent: 'kneading_blanket',
+        requiredProps: ['blanket'],
+        matchPolicy: 'strict',
       },
       {
         id: 'ck-reason-1',
@@ -2468,6 +2484,8 @@ export const INITIAL_VETNOT_PROJECTS: VetNotProject[] = [
         expression: 'happy',
         animation: 'liePurr',
         foleyCue: 'purr',
+        visualIntent: 'general_info',
+        matchPolicy: 'guided',
       },
       {
         id: 'ck-reason-2',
@@ -2482,8 +2500,11 @@ export const INITIAL_VETNOT_PROJECTS: VetNotProject[] = [
         secondaryCharacter: 'VETNOT_OWNER_FEMALE_01',
         characterAngle: 'frontThreeQuarter',
         expression: 'happy',
-        animation: 'petting',
+        animation: 'kneadLap',
         foleyCue: 'purr',
+        visualIntent: 'kneading_lap',
+        requiredProps: ['couchThrow'],
+        matchPolicy: 'strict',
       },
       {
         id: 'ck-reason-3',
@@ -2496,8 +2517,11 @@ export const INITIAL_VETNOT_PROJECTS: VetNotProject[] = [
         primaryCharacter: 'VETNOT_CAT_01',
         characterAngle: 'front',
         expression: 'happy',
-        animation: 'sit',
+        animation: 'pawScentCheck',
         foleyCue: 'chime',
+        visualIntent: 'paw_scent_closeup',
+        requiredProps: [],
+        matchPolicy: 'strict',
       },
       {
         id: 'ck-warning',
@@ -2514,6 +2538,9 @@ export const INITIAL_VETNOT_PROJECTS: VetNotProject[] = [
         expression: 'discomfort',
         animation: 'explainClinic',
         foleyCue: 'alert',
+        visualIntent: 'vet_triage',
+        requiredProps: ['stethoscope'],
+        matchPolicy: 'strict',
       },
       {
         id: 'ck-closing',
@@ -2526,8 +2553,11 @@ export const INITIAL_VETNOT_PROJECTS: VetNotProject[] = [
         primaryCharacter: 'VETNOT_CAT_01',
         characterAngle: 'frontThreeQuarter',
         expression: 'happy',
-        animation: 'sit',
+        animation: 'kneadBlanket',
         foleyCue: 'chime',
+        visualIntent: 'kneading_blanket',
+        requiredProps: ['blanket'],
+        matchPolicy: 'guided',
       },
     ],
     youtube: {
