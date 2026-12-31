@@ -50,7 +50,7 @@ export const DEFAULT_SUBTITLE_SETTINGS: SubtitleSettings = {
   subtitleCaseMode: 'inherit',
   subtitlePosition: 'bottom',
   highlightColor: VET_NOT_PALETTE.goldBright,
-  maxWordsPerPage: 3,
+  maxWordsPerPage: 2,
 };
 
 interface WrappedLine {

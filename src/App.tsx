@@ -25,6 +25,7 @@ import {
 import { CharacterStudioPanel } from './components/CharacterStudioPanel.tsx';
 import { ContentManagementPanel } from './components/ContentManagementPanel.tsx';
 import { ExportStudioPanel } from './components/ExportStudioPanel.tsx';
+import { PublishPackagePanel } from './components/PublishPackagePanel.tsx';
 import {
   VetNotAudioMixOptions,
   encodeStereoWav,
@@ -1325,8 +1326,8 @@ export default function App() {
                           <span className="text-xs font-semibold text-slate-300">
                             Kelime Bloğu
                           </span>
-                          <div className="grid grid-cols-3 gap-1 bg-[#0D1526] p-1 rounded-lg border border-[#1E293B]">
-                            {[3, 5, 6].map((count) => (
+                          <div className="grid grid-cols-4 gap-1 bg-[#0D1526] p-1 rounded-lg border border-[#1E293B]">
+                            {[2, 3, 5, 6].map((count) => (
                               <button
                                 key={count}
                                 type="button"
@@ -1337,7 +1338,7 @@ export default function App() {
                                   }))
                                 }
                                 className={`py-1.5 text-[11px] font-semibold rounded-md transition-colors tabular-nums ${
-                                  (subtitleSettings.maxWordsPerPage ?? 3) === count
+                                  (subtitleSettings.maxWordsPerPage ?? 2) === count
                                     ? 'bg-[#F59E0B] text-slate-950 font-bold'
                                     : 'text-slate-300 hover:text-white'
                                 }`}
@@ -1545,6 +1546,8 @@ export default function App() {
                     audioMix={audioMix}
                     onAudioAnalyzed={handleAudioAnalyzed}
                   />
+
+                  <PublishPackagePanel project={activeProject} />
                 </div>
               )}
 

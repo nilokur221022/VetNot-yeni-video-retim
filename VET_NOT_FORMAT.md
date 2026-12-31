@@ -1,7 +1,7 @@
-# VET NOT — RESMİ VİDEO ÜRETİM STANDARDI (v4.0)
+# VET NOT — RESMİ VİDEO ÜRETİM STANDARDI (v4.1)
 ## Referans Video Yapısında Çizgili Pastel Odalar, Üst 2 Kelimelik Karaoke Altyazı, 3D Rozetler & Nokta İlerleme Çubuğu
 
-- **Aktif Sürüm**: `v4.0` (Kullanıcı Onaylı · Tüm `9:16` videolar için aktif ana üretim şablonu)
+- **Aktif Sürüm**: `v4.1` (Kullanıcı Onaylı · Tüm `9:16` videolar için aktif ana üretim şablonu)
 - **Kanal Kimliği**: Veterinerlik bilim iletişimi (birincil hedef kitle: genel evcil hayvan sahipleri; bilimsel doğruluk asla izlenme uğruna feda edilmez).
 - **Format**: Varsayılan ve zorunlu format YouTube Shorts **`9:16` · `1080 × 1920` · `30 FPS`** · Canvas 2D Cel-Shaded Flat Vector Cartoon (kullanıcı açıkça başka bir oran istemedikçe her zaman `9:16` üretilir).
 - **Süre Hedefi**: Tek soru = tek net mekanizma kurgusunda `20–35 sn` (kapsamlı liste/rehberlerde `35–45 sn`). Orijinal ElevenLabs ses hızı **ASLA** değiştirilmez (`playbackRate = 1.0`).
@@ -26,7 +26,7 @@
   - `drawPointerCallout`: Doğrudan karakter veya obje üzerindeki doğru anatomik noktaya bağlanan ok/nokta çağrı çizgileri.
   - `drawStickerCard` & `drawOverviewGrid`: Kalın konturlu çıkartma bilgi kartları ve `2×2` özet ızgara kartları (ör. *köpek burun sensörü*, *L-şekilli kulak kanalı diyagramı*, *seçimli yorum CTA*).
   - `drawScentWaves` & `drawDoctorPhonePop`: Koku algılama dalgaları ve veteriner arama/uyarı telefon açılır balonu.
-- **Karakter & Rig Bütünlüğü**: 1:5.2 doğal oranlı cel-shaded 5 parmaklı insan rigleri (**Emre**, **Elif**, erkek veteriner hekim **Dr. Can**) ile **Mırmır** ve **Pati**; sırnaşma (`rubStretch`), kıvrılıp uyuma (`curledSleep`), çene düşünme (`thinkingChin`), işaret anlatımı (`pointPanel`), pano tutma (`holdClipboard`), telefon/fotoğraf, başparmak (`thumbsUp`), el sallama (`waveHello`) ve bağlı IK okşama (`petting`) animasyonlarıyla kullanılır.
+- **Karakter & Rig Bütünlüğü**: 1:5.2 doğal oranlı cel-shaded 5 parmaklı insan rigleri (**Emre**, **Elif**, veteriner hekim **Dr. Can** — gerektiğinde `vetGender: 'female'` kadın hekim opsiyonuyla) ile **Mırmır** ve **Pati**; sırnaşma (`rubStretch`), kıvrılıp uyuma (`curledSleep`), çene düşünme (`thinkingChin`), işaret anlatımı (`pointPanel`), pano tutma (`holdClipboard`), telefon/fotoğraf, başparmak (`thumbsUp`), el sallama (`waveHello`) ve bağlı IK okşama (`petting`) animasyonlarıyla kullanılır.
 
 ---
 
@@ -72,4 +72,44 @@
 5. **Seslendirme Öncelikli Üretim Akışı (Zorunlu)**:
    - Yeni video başlığı geldiğinde önce **tam seslendirme metni (VO)** hazırlanıp kullanıcıya sunulur; kullanıcı seslendirme dosyasını iletmeden video üretimine (MP4 render) geçilmez.
 6. **Sahne Karakter Tutarlılığı Kuralı (Zorunlu)**:
-   - Video başlangıcında seçilen sahip karakteri (Emre veya Elif) tüm açılış ve orta sahnelerde aynı kalır; erkek veteriner hekim (**Dr. Can**) yalnızca **son sahnede** yer alır.
+   - Video başlangıcında seçilen sahip karakteri (Emre veya Elif) tüm açılış ve orta sahnelerde aynı kalır; veteriner hekim (**Dr. Can**, veya proje özelinde `vetGender: 'female'` kadın hekim varyantı) yalnızca **son sahne/klinik kapanışında** yer alır.
+
+---
+
+## 5. Anlatım Biçimi v4.1
+
+> **Gerekçe (Kanal Verisi):** Aralık 2026 verisinde izleyicilerin **%44,6**'sı kaydırıyor. **≤30 sn** videolarda ortalama izlenme **%56**, **31–40 sn** videolarda **%47**. Videolar ilk **3 günde** bitiyor. Yorum oranı **%0,011**.
+
+### 5.1 Anlatım ve Kurgu Kuralları
+- **a) Süre:** Yeni hedef **24–30 sn** (mevcut 20–35 sn aralığı geçerlidir; üstü yalnızca çok adımlı liste/rehber içindir). Süre tahmini için **2,2 kelime/sn** kullanılır (24–30 sn = yaklaşık **53–66 kelime**).
+- **b) Hook:** İlk cümle **en fazla 8 kelime** ve **3 sn** sürer. Konuyu ve somut bir vaadi (sayı, "gerçek neden", "bunu yapmayın") içerir. Yasak ifadeler: `"çoğu kişi yanılıyor"`, `"şok edici"`, `"hayat kurtaran"`, `"kesinlikle"`, `"%100"`.
+- **c) Gövde:** Tek soru = tek mekanizma. En fazla **3 numaralı bölüm**, her bölümde **1–2 kısa cümle** (en fazla **14 kelime**), doğal Türkçe. Bölümler **nokta-sayı ilerleme çubuğuyla** gösterilir. Her **4–6 sn**'de sahne, kamera, dekor veya kart değişir (mevcut odalar, dekorlar ve rozetlerle).
+- **d) Veteriner Uyarısı:** Sağlık riski olan konularda 1 cümlelik `"ne zaman veterinere gidilir"` bloğu eklenir; mevcut klinik kapanış bandı veya telefon balonu kullanılır. Abartı yapılmaz.
+- **e) Senkron:** Her cümle noktayla biter, **cümle sayısı = sahne sayısı** (`silenceMidpoints` senkronu bozulmaz).
+- **f) Bilimsel Doğruluk:** Bilimsel doğruluk ve antropomorfizm yasağı aynen geçerlidir. Her yeni iddia **Bilimsel Kaynaklar** sekmesine `"doğrulanacak"` olarak girilir.
+
+### 5.2 Kapanış Çağrısı Kuralları
+- Her video başlığı için o başlığa özgü, ayrı bir kapanış çağrısı yazılır (**1–2 cümle**, en fazla **4 sn**). Çağrı videonun asıl konusuna atıf yapar. `"Abone ol"`, `"Beğen"`, `"Yorumlara yaz"` gibi konudan bağımsız genel çağrılar tek başına kullanılmaz.
+- **Kapanış Çağrısı Defteri** tutulur (`src/engine/publishPackage.ts` ve **İçerik Yönetimi** sekmesi). İlk çalıştırmada mevcut tüm videoların kapanış cümleleri deftere işlenir. Yeni çağrı:
+  1. Defterdeki hiçbir cümleyle birebir aynı olmayacak,
+  2. Aynı cümle kalıbı ve aynı eylem fiili **son 5 videoda** kullanılmayacak,
+  3. Türü bir önceki videoyla aynı olmayacak.
+  Kontrol geçmezse yeniden yazılır.
+- **Dönüşümlü Türler:**
+  - `seçimli yorum` (mevcut 1/2 kartı, kart başlığı o videoya özgü),
+  - `gözlem sorusu` (tek kelimeyle cevaplanabilir),
+  - `deneyim paylaşımı`,
+  - `seri devamı` (yalnızca gerçekten planlı bir sonraki konu varsa, konuyu adıyla ver),
+  - `kişiye özel paylaşım` (`"... olan birine gönder"`).
+- Ekran kartı ile seslendirme çağrısı birebir uyumludur. **Emoji yok**, vektör ikon kullanılır.
+- Son cümle ilk sahneye döngüyle bağlanır (mevcut `0.25 sn` geçiş korunur).
+- **Sabit yorum** kapanış çağrısını **tekrar etmez**; onu tamamlayan, benzersiz ve ayrı bir cümledir.
+
+### 5.3 Yeni Video Akışı (`"yeni video konusu <başlık>"` — MP3 Gelmeden Render Yok)
+Sırayla sunulur:
+1. **Seslendirme metni:** Numaralı cümleler, kelime sayısı, tahmini süre, kalite kontrolden geçmiş son hali.
+2. **Kapanış çağrısı:** Türü, metni, defter kontrol sonucu.
+3. **Sahne planı:** Saniye aralığı, sahne, karakter, dekor, ekrandaki kart.
+4. **Bilimsel Kaynaklar** sekmesine eklenecek doğrulanacak iddialar.
+5. **Yayın Paketi** paneli otomatik dolar.
+Ardından MP3 ve `"üret"` komutu beklenir.

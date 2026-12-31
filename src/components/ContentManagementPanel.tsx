@@ -18,6 +18,10 @@ import {
   parseAnalyticsCsv,
 } from '../engine/contentIntelligenceEngine.ts';
 import { VetNotProject } from '../engine/projectCatalog.ts';
+import {
+  CLOSING_CALLOUT_TYPE_LABELS,
+  INITIAL_CLOSING_CALLOUT_LEDGER,
+} from '../engine/publishPackage.ts';
 
 interface ContentManagementPanelProps {
   project: VetNotProject;
@@ -467,6 +471,39 @@ export const ContentManagementPanel: React.FC<ContentManagementPanelProps> = ({
               </table>
             </div>
           )}
+        </section>
+
+        {/* Kapanış Çağrısı Defteri (v4.1) */}
+        <section className="bg-[#0D1526] border border-[#1E293B] rounded-2xl p-5 space-y-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-100">
+              Kapanış Çağrısı Defteri ({INITIAL_CLOSING_CALLOUT_LEDGER.length} Video)
+            </h2>
+            <p className="text-xs text-slate-400">
+              Tekrar, kalıp ve tür çakışmalarını önlemek için kayıtlı kapanış cümleleri
+            </p>
+          </div>
+          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+            {INITIAL_CLOSING_CALLOUT_LEDGER.map((entry, idx) => (
+              <div
+                key={entry.projectId}
+                className="p-2.5 rounded-xl bg-[#09101E] border border-[#1E293B] text-xs space-y-1"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-200 truncate max-w-[230px]">
+                    {idx + 1}. {entry.title}
+                  </span>
+                  <span className="px-2 py-0.5 rounded border border-sky-700/60 bg-sky-950/50 text-sky-300 text-[10px] font-semibold shrink-0">
+                    {CLOSING_CALLOUT_TYPE_LABELS[entry.type]}
+                  </span>
+                </div>
+                <div className="text-slate-300 leading-snug">{entry.closingText}</div>
+                <div className="text-[10px] text-slate-500">
+                  Fiil: {entry.verb} · Kalıp: {entry.pattern}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
       </div>
     </div>

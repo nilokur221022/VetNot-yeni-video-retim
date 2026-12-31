@@ -32,3 +32,4 @@ Bu rehber, mevcut **Vet Not** video motorunu ve tüm üretim standartlarını **
 1. **`yeni video konusu <Konu Başlığı>`** yazın → Kalite kontrolünden geçmiş son seslendirme metni + sahne planı + YouTube metadata gelir.
 2. Metni ElevenLabs'te (**Zuhal - Turkish Narrator**) seslendirip MP3 dosyasını yükleyin ve **`üret`** yazın.
 3. Sistem MP3'ü `1.0x` hızında koruyarak sahneleri senkronlar, kutusuz kalın konturlu altyazıyı işler, `-15.0 LUFS` mastering ile `public/*.mp4` dosyasını ve YouTube metadata bilgilerini teslim eder.
+4. Video panelinin en altındaki **Yayın Paketi**'nden başlık, açıklama, etiket ve sabit yorumu kopyala.

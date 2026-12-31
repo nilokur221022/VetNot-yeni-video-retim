@@ -1,4 +1,4 @@
-# VET NOT — TAŞINABİLİR VİDEO ÜRETİM SKILL & KURULUM DOSYASI (v3.8)
+# VET NOT — TAŞINABİLİR VİDEO ÜRETİM SKILL & KURULUM DOSYASI (v3.9)
 
 Bu dosya, **Vet Not** YouTube Shorts video üretim sistemini başka bir Google AI Studio hesabında veya yeni bir projede birebir aynı standartla kurmak ve çalıştırmak için hazırlanmıştır.
 
@@ -26,7 +26,7 @@ Bu dosya, **Vet Not** YouTube Shorts video üretim sistemini başka bir Google A
 
 ---
 
-## 2. İçerik Kurgusu, Kart Formatları & Hızlı Altyazı Standardı (v3.8)
+## 2. İçerik Kurgusu, Kart Formatları & Hızlı Altyazı Standardı (v3.9)
 
 - **Tek Soru = Tek Net Mekanizma & Somut Sonuç Dili**:
   - Tek konulu videolarda her sahne tek net mekanizmaya (`singleMechanismFocus`) odaklanır (`20–35 sn`).
@@ -43,8 +43,8 @@ Bu dosya, **Vet Not** YouTube Shorts video üretim sistemini başka bir Google A
 - **Kapanış Formatları**:
   - Sağlık/veteriner sahnelerinde klinik ortam + başlığı özelleştirilebilir kırmızı tıbbi artılı kart (`drawClinicalClosingBand`).
   - Video sonlarında doğrudan izleyiciyi seçime yönlendiren **1 / 2 Seçimli Yorum CTA Kartı** (`drawCtaCommentClosingBand` / `tabbyCommentEnding`).
-- **Varsayılan Hızlı Altyazı (`outlined` + 3 Kelime Bloğu)**:
-  - `#FFFFFF` metin, konuşulan kelimede `#FACC15` altın sarısı (`1.068x`) karaoke vurgusu, `#14181F` `18 px` yuvarlak dış kontur (`10–26 px` ayarlanabilir); varsayılan kelime bloğu **`maxWordsPerPage = 3`** (tek kısa satırda 2–3 kelimelik hızlı akış).
+- **Varsayılan Hızlı Altyazı (`outlined` + 2 Kelime Bloğu)**:
+  - `#FFFFFF` metin, konuşulan kelimede `#FACC15` altın sarısı (`1.08x`) karaoke vurgusu, `#14181F` `18 px` yuvarlak dış kontur (`10–26 px` ayarlanabilir), kelimeler arası **`36 px`** boşluk; varsayılan kelime bloğu **`maxWordsPerPage = 2`** (tek kısa satırda maksimum 2 kelimelik hızlı akış).
 
 ---
 
@@ -65,3 +65,13 @@ Bu dosya, **Vet Not** YouTube Shorts video üretim sistemini başka bir Google A
 2. **Bilimsel Doğruluk & Antropomorfizm Yasağı**: Abartılı kesinlik (`%100`, `kesinlikle`) veya gerçek dışı insani niyet yüklemeleri (`intikam`, `inat`, `özür diliyor`) kullanılmaz.
 3. **Görsel Doğrulama Zorunluluğu**: Her MP4 üretiminden sonra 12 karelik contact sheet (`*-contact-sheet.png`) gözle kontrol edilir.
 4. **Zorunlu YouTube Shorts Metadata**: Her video teslimatının sonunda kopyala-yapıştır hazır **Ana Başlık, Alternatif Başlıklar, Açıklama, Hashtag'ler ve Sabit Yorum** yazılır.
+
+---
+
+## 5. Anlatım Biçimi v4.1 (Kısa Özet)
+
+- **Gerekçe (Aralık 2026):** %44,6 kaydırma, ≤30 sn videolar %56 ort. izlenme (31–40 sn %47), ilk 3 gün ömrü, %0,011 yorum oranı.
+- **Süre:** Hedef **24–30 sn** (~53–66 kelime, **2,2 kelime/sn**). İlk cümle (hook) **≤8 kelime / ≤3 sn**; somut vaat içerir. Yasak: `"çoğu kişi yanılıyor"`, `"şok edici"`, `"hayat kurtaran"`, `"kesinlikle"`, `"%100"`.
+- **Gövde:** Tek soru = tek mekanizma, en fazla **3 numaralı bölüm** (1–2 kısa cümle, ≤14 kelime), 4–6 sn'de sahne/dekor/kart değişimi, her cümle noktayla biter (`cümle sayısı = sahne sayısı`), riskli konularda 1 cümle veteriner uyarısı.
+- **Kapanış & Defter:** Her videoya özgü 1–2 cümle (≤4 sn) kapanış çağrısı; konudan bağımsız tek başına `"Abone ol / Beğen / Yorumlara yaz"` yasak. Defter kontrolü: (1) birebir tekrar yok, (2) aynı kalıp ve fiil son 5 videoda yok, (3) tür bir öncekiyle aynı değil. Emoji yok, vektör ikon. Sabit yorum kapanış çağrısını tekrar etmez.
+- **Yeni Video Akışı:** `"yeni video konusu <başlık>"` → (1) Numaralı seslendirme + kelime/süre, (2) Kapanış + defter kontrolü, (3) Sahne planı, (4) Doğrulanacak iddialar, (5) Yayın Paketi otomatik dolumu. MP3 gelmeden render yapılmaz.
