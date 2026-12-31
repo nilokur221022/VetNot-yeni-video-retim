@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #070d19;
+    color: #e2e8f0;
+    font-family: "Noto Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom dark range input track */
+  input[type="range"] {
+    height: 6px;
+    border-radius: 9999px;
+    background: #1e293b;
+    cursor: pointer;
+  }
+}
