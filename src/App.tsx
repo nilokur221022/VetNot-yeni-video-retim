@@ -63,7 +63,7 @@ const VET_NOT_PALETTE_SWATCHES = [
 export default function App() {
   const [activeTab, setActiveTab] = useState<StudioTab>('audioVisual');
   const [projects, setProjects] = useState<VetNotProject[]>(INITIAL_VETNOT_PROJECTS);
-  const [activeProjectId, setActiveProjectId] = useState<string>('catKneading');
+  const [activeProjectId, setActiveProjectId] = useState<string>('catMilkLactose');
   const [subtitleSettings, setSubtitleSettings] = useState<SubtitleSettings>(
     DEFAULT_SUBTITLE_SETTINGS
   );

@@ -3,6 +3,7 @@ import {
   CANVAS_WIDTH,
   VET_NOT_PALETTE,
   clamp01,
+  drawVetNotBrandLockup,
   getCanvasFont,
   lerp,
   smootherstep01,
@@ -445,25 +446,11 @@ function drawStripedReferenceRoom(
   ctx.restore();
 }
 
-function drawCompactBrandBadge(ctx: CanvasRenderingContext2D): void {
-  ctx.save();
-  ctx.translate(42, 42);
-  ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.roundRect(0, 0, 186, 56, 28);
-  ctx.fill();
-  ctx.stroke();
-
-  drawVectorIcon(ctx, 'paw', 32, 28, 28, VET_NOT_PALETTE.teal);
-
-  ctx.fillStyle = INK;
-  ctx.font = getCanvasFont(900, 26, 'rounded');
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('VET NOT', 56, 30);
-  ctx.restore();
+function drawCompactBrandBadge(
+  ctx: CanvasRenderingContext2D,
+  variant: 'light' | 'dark' = 'light'
+): void {
+  drawVetNotBrandLockup(ctx, 36, 30, 0.96, variant);
 }
 
 function drawDogNoseIcon(
@@ -1293,7 +1280,7 @@ function renderApprovedDogDisease(
     ctx.restore();
   }
 
-  drawCompactBrandBadge(ctx);
+  drawCompactBrandBadge(ctx, sIdx === 2 ? 'dark' : 'light');
   if (activeSentence) {
     drawTopReferenceSubtitles(ctx, activeSentence.words, t, isWarning, subtitleSettings);
   }
@@ -1548,7 +1535,7 @@ function renderCatTailLanguage(
     ctx.restore();
   }
 
-  drawCompactBrandBadge(ctx);
+  drawCompactBrandBadge(ctx, sIdx === 1 ? 'dark' : 'light');
   if (activeSentence) {
     drawTopReferenceSubtitles(ctx, activeSentence.words, t, isWarning, subtitleSettings);
   }
@@ -1643,11 +1630,13 @@ function renderCatKneadingV4(
     if (sIdx === 0) {
       humanAnim = localT < 1.8 ? 'thinkingChin' : 'pointPanel';
       humanExpr = 'curious';
+      petAnim = 'kneadBlanket';
       petExpr = 'curious';
       tailPose = 'question';
     } else if (sIdx === 1) {
       humanAnim = 'stopGesture';
       humanExpr = 'concerned';
+      petAnim = 'kneadBlanket';
       petExpr = 'curious';
       tailPose = 'swish';
     } else if (sIdx === 3 && !isReason2) {
@@ -1660,14 +1649,14 @@ function renderCatKneadingV4(
     } else if (isReason2) {
       humanAnim = 'petting';
       humanExpr = 'loving';
-      petAnim = 'liePurr';
+      petAnim = 'kneadLap';
       petExpr = 'happy';
       tailPose = 'upright';
       showHearts = true;
     } else if (sIdx === 4) {
       humanAnim = 'pointPanel';
       humanExpr = 'explaining';
-      petAnim = 'sit';
+      petAnim = 'pawScentCheck';
       petExpr = 'happy';
       tailPose = 'upright';
     } else if (sIdx === 5 || sIdx === 6) {
@@ -1678,6 +1667,7 @@ function renderCatKneadingV4(
     } else {
       humanAnim = 'waveHello';
       humanExpr = 'happy';
+      petAnim = 'kneadBlanket';
       petExpr = 'happy';
       tailPose = 'upright';
       showHearts = true;
@@ -1909,7 +1899,852 @@ function renderCatKneadingV4(
     ctx.restore();
   }
 
+  drawCompactBrandBadge(ctx, sIdx === 2 ? 'dark' : 'light');
+  if (activeSentence) {
+    drawTopReferenceSubtitles(ctx, activeSentence.words, t, isWarning, subtitleSettings);
+  }
+  if (activeDotStep > 0) {
+    drawDotStepper(ctx, 5, activeDotStep);
+  }
+}
+
+/**
+ * Bespoke v4.1 choreography for V16 (catPreferMen):
+ * Mırmır visibly walks RIGHT toward Emre (VETNOT_OWNER_MALE_01) with head facing walking direction.
+ */
+function renderCatPreferMenV4(
+  ctx: CanvasRenderingContext2D,
+  timeline: MasterTimeline,
+  t: number,
+  subtitleSettings: SubtitleSettings
+): void {
+  const sIdxRaw = timeline.sentences.findIndex((s) => t >= s.start && t <= s.end);
+  const sIdx = sIdxRaw >= 0 ? sIdxRaw : timeline.sentences.length - 1;
+  const activeSentence = timeline.sentences[sIdx];
+  const localT = activeSentence ? Math.max(0, t - activeSentence.start) : 0;
+  const sentDur = activeSentence ? Math.max(0.5, activeSentence.end - activeSentence.start) : 3.2;
+  const p = clamp01(localT / sentDur);
+
+  const isClinic = sIdx === 6;
+  const isNormalNote = sIdx === 5;
+  const isWarning = sIdx === 1 || isClinic;
+  const activeDotStep =
+    sIdx === 0 ? 0 : sIdx <= 2 ? 1 : sIdx <= 4 ? 2 : isNormalNote ? 2 : isClinic ? 3 : 4;
+
+  const themeIdx =
+    sIdx === 0 ? 0 : sIdx === 1 ? 1 : sIdx <= 5 ? 5 : 6;
+  const roomTheme: StripedRoomTheme = isClinic
+    ? {
+        wallBase: '#E1F5F0',
+        stripeColor: '#D1ECE6',
+        rugOuter: '#67B7B0',
+        rugInner: '#38958E',
+        rugStitch: '#FFFFFF',
+        hasPlant: true,
+        hasWindow: false,
+        hasSofa: false,
+        hasClinicCabinet: true,
+      }
+    : { ...ROOM_THEMES[themeIdx], hasClinicCabinet: false };
+
+  drawStripedReferenceRoom(ctx, roomTheme, t);
+
+  const cutZoom = sIdx === 0 ? 1 : lerp(1.03, 1, smootherstep01(Math.min(1, localT / 0.25)));
+  ctx.save();
+  ctx.translate(CANVAS_WIDTH / 2, 1280);
+  ctx.scale(cutZoom, cutZoom);
+  ctx.translate(-CANVAS_WIDTH / 2, -1280);
+
+  if (isClinic) {
+    // Clinic warning scene: female vet (K3) + Mırmır uncomfortable
+    drawVetNotCharacter(ctx, {
+      id: 'VETNOT_CAT_01',
+      x: 640,
+      y: 1425,
+      scale: 1.9,
+      angle: 'sideLeft',
+      expression: 'discomfort',
+      animation: 'sit',
+      tailPose: 'low',
+      timeSec: t,
+    });
+    drawVetNotCharacter(ctx, {
+      id: 'VETNOT_VET_FEMALE_01',
+      x: 345,
+      y: 1445,
+      scale: 1.56,
+      angle: 'front',
+      expression: 'concerned',
+      animation: localT < 2.2 ? 'explainClinic' : 'pointPanel',
+      vetGender: 'female',
+      timeSec: t,
+    });
+  } else {
+    // Home scenes: Elif on far left (on hook & closing), Emre calmly on right
+    const showElif = sIdx === 0 || sIdx >= 7;
+    if (showElif) {
+      drawVetNotCharacter(ctx, {
+        id: 'VETNOT_OWNER_FEMALE_01',
+        x: 185,
+        y: 1445,
+        scale: 1.48,
+        angle: 'frontThreeQuarter',
+        expression: sIdx === 0 ? 'curious' : 'happy',
+        animation: sIdx === 0 ? 'thinkingChin' : 'waveHello',
+        timeSec: t,
+      });
+    }
+
+    // Mırmır walks RIGHT (sideRight) toward Emre (x=805) in Hook, Myth, and Closing!
+    let petX = 565;
+    let petAnim: CharacterAnimation = 'sit';
+    let petExpr: CharacterExpression = 'happy';
+    let petAngle: 'sideRight' | 'frontThreeQuarter' = 'sideRight';
+    let tailPose: 'upright' | 'question' | 'swish' | 'low' = 'upright';
+    let showHearts = false;
+    let maleAnim: CharacterAnimation = 'pointPanel';
+    let maleExpr: CharacterExpression = 'happy';
+
+    if (sIdx === 0) {
+      const walkProgress = smootherstep01(p);
+      petX = lerp(345, 575, walkProgress);
+      petAnim = 'walk';
+      petExpr = 'curious';
+      petAngle = 'sideRight';
+      tailPose = 'question';
+      maleAnim = 'thinkingChin';
+      maleExpr = 'happy';
+    } else if (sIdx === 1) {
+      const walkProgress = smootherstep01(Math.min(1, p * 1.15));
+      petX = lerp(505, 585, walkProgress);
+      petAnim = p < 0.7 ? 'walk' : 'sit';
+      petExpr = 'happy';
+      petAngle = 'sideRight';
+      tailPose = 'upright';
+      maleAnim = 'pointPanel';
+      maleExpr = 'explaining';
+    } else if (sIdx === 2) {
+      petX = 585;
+      petAnim = 'sit';
+      petExpr = 'happy';
+      petAngle = 'sideRight';
+      tailPose = 'upright';
+      maleAnim = 'pointPanel';
+      maleExpr = 'happy';
+    } else if (sIdx === 3 || sIdx === 4 || sIdx === 5) {
+      petX = 585;
+      petAnim = sIdx === 4 ? 'liePurr' : 'sit';
+      petExpr = 'happy';
+      petAngle = 'sideRight';
+      tailPose = 'upright';
+      showHearts = true;
+      maleAnim = sIdx === 5 ? 'pointPanel' : 'petting';
+      maleExpr = 'happy';
+    } else {
+      const walkLoop = smootherstep01(Math.min(1, p * 1.1));
+      petX = lerp(360, 580, walkLoop);
+      petAnim = p < 0.8 ? 'walk' : 'sit';
+      petExpr = 'happy';
+      petAngle = 'sideRight';
+      tailPose = 'upright';
+      showHearts = true;
+      maleAnim = 'waveHello';
+      maleExpr = 'happy';
+    }
+
+    const maleX = showElif ? 825 : 790;
+    const petAnchors = drawVetNotCharacter(ctx, {
+      id: 'VETNOT_CAT_01',
+      x: petX,
+      y: 1425,
+      scale: 1.88,
+      angle: petAngle,
+      expression: petExpr,
+      animation: petAnim,
+      tailPose,
+      timeSec: t,
+    });
+
+    drawVetNotCharacter(ctx, {
+      id: 'VETNOT_OWNER_MALE_01',
+      x: maleX,
+      y: 1445,
+      scale: 1.56,
+      angle: 'sideLeft',
+      expression: maleExpr,
+      animation: maleAnim,
+      timeSec: t,
+      ikTarget: maleAnim === 'petting' && petAnchors ? petAnchors.headAnchor : null,
+    });
+
+    // Subtle direction arrow toward Emre during hook walking
+    if (sIdx === 0) {
+      drawPointerCallout(ctx, petX + 95, 1300, 545, 815, 'SAKİN KİŞİYE DOĞRU', localT - 0.12);
+    }
+
+    if (showHearts) {
+      for (let hi = 0; hi < 3; hi++) {
+        const hp = (t * 0.65 + hi * 0.34) % 1;
+        ctx.save();
+        ctx.globalAlpha = Math.sin(hp * Math.PI);
+        drawVectorIcon(ctx, 'heart', petX + 55 + hi * 34, 1110 - hp * 85, 30 + hi * 4, '#FB7185');
+        ctx.restore();
+      }
+    }
+  }
+
+  // Scene-specific 3D badges & sticker cards (approved v4.1 styling)
+  if (sIdx === 0) {
+    draw3DPillBadge(ctx, 'NEDEN HEP ERKEKLERE?', VET_NOT_PALETTE.goldBright, INK, CANVAS_WIDTH / 2, 425, 1, 40);
+  } else if (sIdx === 1 || sIdx === 2) {
+    draw3DPillBadge(ctx, 'CİNSİYET DEĞİL · SAKİNLİK', VET_NOT_PALETTE.teal, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 38);
+    drawStickerCard(ctx, 540, 665, 760, 148, -0.012, localT - 0.06, (c, w, h) => {
+      const iw = w - 30;
+      const ih = h - 30;
+      c.fillStyle = sIdx === 1 ? '#FFF1F2' : '#ECFDF5';
+      c.beginPath();
+      c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+      c.fill();
+      drawVectorIcon(
+        c,
+        sIdx === 1 ? 'ban' : 'check',
+        -iw / 2 + 64,
+        0,
+        56,
+        sIdx === 1 ? VET_NOT_PALETTE.red : VET_NOT_PALETTE.teal,
+        t
+      );
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = INK;
+      c.font = getCanvasFont(900, 26, 'rounded');
+      c.fillText(
+        sIdx === 1 ? 'Cinsiyet seçimi değil' : 'Sakin ve mesafeli duruş',
+        -iw / 2 + 116,
+        -16
+      );
+      c.fillStyle = '#334155';
+      c.font = getCanvasFont(700, 21, 'rounded');
+      c.fillText(
+        sIdx === 1 ? 'Kedi sakin enerjiye daha rahat yaklaşır' : 'Kedi kendini daha rahat ve güvende hisseder',
+        -iw / 2 + 116,
+        18
+      );
+    });
+  } else if (sIdx === 3 || sIdx === 4) {
+    draw3DPillBadge(ctx, 'KİŞİSEL ALAN = GÜVEN', VET_NOT_PALETTE.goldBright, INK, CANVAS_WIDTH / 2, 425, localT, 40);
+    drawStickerCard(ctx, 540, 665, 770, 148, 0.01, localT - 0.08, (c, w, h) => {
+      const iw = w - 30;
+      const ih = h - 30;
+      c.fillStyle = '#EFF6FF';
+      c.beginPath();
+      c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+      c.fill();
+      drawVectorIcon(c, 'heart', -iw / 2 + 64, 0, 54, '#FB7185', t);
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = INK;
+      c.font = getCanvasFont(900, 26, 'rounded');
+      c.fillText('Yavaş hareket & yumuşak ses', -iw / 2 + 116, -16);
+      c.fillStyle = '#334155';
+      c.font = getCanvasFont(700, 21, 'rounded');
+      c.fillText('Uzun göz teması kurmamak güven verir', -iw / 2 + 116, 18);
+    });
+  } else if (isNormalNote) {
+    draw3DPillBadge(ctx, 'GENELDE NORMALDİR', VET_NOT_PALETTE.teal, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 40);
+    drawStickerCard(ctx, 540, 665, 760, 148, -0.01, localT - 0.08, (c, w, h) => {
+      const iw = w - 30;
+      const ih = h - 30;
+      c.fillStyle = '#ECFDF5';
+      c.beginPath();
+      c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+      c.fill();
+      drawVectorIcon(c, 'check', -iw / 2 + 64, 0, 56, VET_NOT_PALETTE.teal, t);
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = INK;
+      c.font = getCanvasFont(900, 26, 'rounded');
+      c.fillText('Tek kişiye yakınlık normal', -iw / 2 + 116, -16);
+      c.fillStyle = '#334155';
+      c.font = getCanvasFont(700, 21, 'rounded');
+      c.fillText('Kendini güvende hissettiği kişiyle bağ kurar', -iw / 2 + 116, 18);
+    });
+  } else if (isClinic) {
+    draw3DPillBadge(ctx, 'NE ZAMAN VETERİNER?', VET_NOT_PALETTE.red, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 40);
+    drawStickerCard(ctx, 415, 670, 680, 160, -0.012, localT - 0.08, (c, w, h) => {
+      const iw = w - 30;
+      const ih = h - 30;
+      c.fillStyle = '#FFF1F2';
+      c.beginPath();
+      c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+      c.fill();
+      drawVectorIcon(c, 'medicalCross', -iw / 2 + 64, 0, 56, VET_NOT_PALETTE.red, t);
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = INK;
+      c.font = getCanvasFont(900, 25, 'rounded');
+      c.fillText('Sürekli korku veya tıslama', -iw / 2 + 116, -18);
+      c.fillStyle = '#334155';
+      c.font = getCanvasFont(700, 20, 'rounded');
+      c.fillText('Sürekli saklanıyorsa hekime danışın', -iw / 2 + 116, 20);
+    });
+    drawDoctorPhonePop(ctx, localT, t);
+  } else {
+    draw3DPillBadge(ctx, 'EN ÇOK KİME GİDİYOR?', VET_NOT_PALETTE.teal, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 40);
+    drawStickerCard(ctx, 540, 675, 780, 220, -0.012, localT - 0.08, (c, w, h) => {
+      const iw = w - 34;
+      const ih = h - 34;
+      c.fillStyle = '#F8FAFC';
+      c.beginPath();
+      c.roundRect(-iw / 2, -ih / 2, iw, ih, 20);
+      c.fill();
+      ['ERKEK', 'KADIN'].forEach((opt, i) => {
+        const ox = i === 0 ? -180 : 180;
+        const bg = i === 0 ? '#FEF3C7' : '#CCFBF1';
+        c.fillStyle = bg;
+        c.strokeStyle = INK;
+        c.lineWidth = 4.5;
+        c.beginPath();
+        c.roundRect(ox - 165, -70, 330, 140, 22);
+        c.fill();
+        c.stroke();
+        c.fillStyle = i === 0 ? VET_NOT_PALETTE.goldBright : VET_NOT_PALETTE.teal;
+        c.beginPath();
+        c.arc(ox, -24, 24, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.fillStyle = i === 0 ? INK : '#FFFFFF';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = getCanvasFont(900, 26, 'rounded');
+        c.fillText(String(i + 1), ox, -22);
+        c.fillStyle = INK;
+        c.font = getCanvasFont(900, 28, 'rounded');
+        c.fillText(opt, ox, 36);
+      });
+    });
+  }
+
+  ctx.restore();
   drawCompactBrandBadge(ctx);
+  if (activeSentence) {
+    drawTopReferenceSubtitles(ctx, activeSentence.words, t, isWarning, subtitleSettings);
+  }
+  if (activeDotStep > 0) {
+    drawDotStepper(ctx, 4, activeDotStep);
+  }
+}
+
+/**
+ * Bespoke bowl prop for V17 (catMilkLactose): milk or sparkling fresh water, with optional red ban ring.
+ */
+function drawMilkOrWaterBowl(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  kind: 'milk' | 'water',
+  t: number,
+  banned = false
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Soft floor shadow
+  ctx.fillStyle = 'rgba(11, 47, 58, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(0, 34, 82, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ceramic bowl rim + body
+  ctx.fillStyle = kind === 'milk' ? '#FDE68A' : '#99F6E4';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-72, -6);
+  ctx.lineTo(-56, 30);
+  ctx.quadraticCurveTo(0, 42, 56, 30);
+  ctx.lineTo(72, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner stripe
+  ctx.fillStyle = kind === 'milk' ? '#F59E0B' : '#0F766E';
+  ctx.fillRect(-52, 8, 104, 10);
+
+  // Liquid ellipse
+  ctx.fillStyle = kind === 'milk' ? '#FFFDF7' : '#38BDF8';
+  ctx.beginPath();
+  ctx.ellipse(0, -6, 68, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Subtle highlight / ripple
+  if (kind === 'water') {
+    const r = 22 + Math.sin(t * 4) * 5;
+    ctx.strokeStyle = '#E0F2FE';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, -6, r, r * 0.25, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+    ctx.beginPath();
+    ctx.ellipse(-18, -8, 18, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Rising aroma wisps
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) {
+      const wx = i * 24;
+      const lift = ((t * 28 + (i + 1) * 14) % 36);
+      ctx.globalAlpha = 1 - lift / 36;
+      ctx.beginPath();
+      ctx.moveTo(wx, -26 - lift * 0.6);
+      ctx.quadraticCurveTo(wx + 8 * Math.sin(t * 4 + i), -42 - lift * 0.6, wx, -58 - lift * 0.6);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Optional red ban ring over milk bowl
+  if (banned) {
+    const pulse = 1 + Math.sin(t * 6) * 0.04;
+    ctx.save();
+    ctx.translate(0, -24);
+    ctx.scale(pulse, pulse);
+    ctx.strokeStyle = VET_NOT_PALETTE.red;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, 56, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-39, -39);
+    ctx.lineTo(39, 39);
+    ctx.stroke();
+    ctx.restore();
+  } else if (kind === 'water') {
+    const bob = Math.sin(t * 4) * 4;
+    ctx.save();
+    ctx.translate(58, -42 + bob);
+    ctx.fillStyle = '#10B981';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, 1);
+    ctx.lineTo(-2, 7);
+    ctx.lineTo(9, -6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Cute kitten milk-formula bottle / tin prop for V17 (catMilkLactose) kitten exception beat.
+ */
+function drawKittenFormulaProp(ctx: CanvasRenderingContext2D, x: number, y: number, t: number): void {
+  const bob = Math.sin(t * 2.5) * 3;
+  ctx.save();
+  ctx.translate(x, y + bob);
+
+  // Soft floor shadow
+  ctx.fillStyle = 'rgba(11, 47, 58, 0.14)';
+  ctx.beginPath();
+  ctx.ellipse(0, 56 - bob, 56, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Formula tin body
+  ctx.fillStyle = '#FFF8E6';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(-42, -32, 84, 84, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Lid
+  ctx.fillStyle = '#0F766E';
+  ctx.beginPath();
+  ctx.roundRect(-46, -48, 92, 22, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Label stripe
+  ctx.fillStyle = '#CCFBF1';
+  ctx.fillRect(-38, -8, 76, 40);
+  ctx.fillStyle = '#0B2F3A';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = getCanvasFont(900, 15, 'rounded');
+  ctx.fillText('YAVRU', 0, 4);
+  ctx.fillText('SÜT TOZU', 0, 21);
+
+  ctx.restore();
+}
+
+/**
+ * Bespoke v4.2 choreography for V17 (catMilkLactose):
+ * "Kedilere İnek Sütü Verilir mi? Asıl Sorun Laktoz!"
+ */
+function renderCatMilkLactoseV4(
+  ctx: CanvasRenderingContext2D,
+  timeline: MasterTimeline,
+  t: number,
+  subtitleSettings: SubtitleSettings
+): void {
+  const sIdxRaw = timeline.sentences.findIndex((s) => t >= s.start && t <= s.end);
+  const sIdx = sIdxRaw >= 0 ? sIdxRaw : timeline.sentences.length - 1;
+  const activeSentence = timeline.sentences[sIdx];
+  const localT = activeSentence ? Math.max(0, t - activeSentence.start) : 0;
+  const sentDur = activeSentence ? Math.max(0.5, activeSentence.end - activeSentence.start) : 3.0;
+  const p = clamp01(localT / sentDur);
+
+  const isClinic = sIdx === 6 || sIdx === 7;
+  const isWarning = sIdx === 1 || sIdx === 2 || sIdx === 3 || isClinic;
+  const activeDotStep =
+    sIdx === 0
+      ? 0
+      : sIdx === 1
+        ? 0
+        : sIdx <= 3
+          ? 1
+          : sIdx === 4
+            ? 2
+            : sIdx === 5
+              ? 3
+              : isClinic
+                ? 4
+                : 5;
+
+  if (sIdx === 1) {
+    drawOverviewGrid(ctx, localT, t, [
+      { title: '1. LAKTOZ', sub: 'SÜT ŞEKERİ', bg: '#FFE4E6', icon: 'ban', iconCol: VET_NOT_PALETTE.red, delay: 0.0 },
+      { title: '2. SİNDİRİM', sub: 'GAZ & İSHAL', bg: '#FEF3C7', icon: 'warning', iconCol: '#D97706', delay: 0.16 },
+      { title: '3. DOĞRUSU', sub: 'TAZE SU', bg: '#DCFCE7', icon: 'droplet', iconCol: VET_NOT_PALETTE.teal, delay: 0.32 },
+      { title: '4. UYARI', sub: 'VETERİNER', bg: '#E0F2FE', icon: 'medicalCross', iconCol: '#0284C7', delay: 0.48 },
+    ]);
+  } else {
+    const themeIdx =
+      sIdx === 0
+        ? 0
+        : sIdx === 2
+          ? 2
+          : sIdx === 3
+            ? 3
+            : sIdx === 4
+              ? 5
+              : sIdx === 5
+                ? 4
+                : sIdx >= 8
+                  ? 0
+                  : 6;
+
+    const roomTheme: StripedRoomTheme = isClinic
+      ? {
+          wallBase: '#E1F5F0',
+          stripeColor: '#D1ECE6',
+          rugOuter: '#67B7B0',
+          rugInner: '#38958E',
+          rugStitch: '#FFFFFF',
+          hasPlant: true,
+          hasWindow: false,
+          hasSofa: false,
+          hasClinicCabinet: true,
+        }
+      : { ...ROOM_THEMES[themeIdx], hasClinicCabinet: false };
+
+    drawStripedReferenceRoom(ctx, roomTheme, t);
+
+    const cutZoom = sIdx === 0 ? 1 : lerp(1.03, 1, smootherstep01(Math.min(1, localT / 0.25)));
+    ctx.save();
+    ctx.translate(CANVAS_WIDTH / 2, 1280);
+    ctx.scale(cutZoom, cutZoom);
+    ctx.translate(-CANVAS_WIDTH / 2, -1280);
+
+    if (isClinic) {
+      drawVetNotCharacter(ctx, {
+        id: 'VETNOT_CAT_01',
+        x: 645,
+        y: 1425,
+        scale: 1.9,
+        angle: 'sideLeft',
+        expression: 'discomfort',
+        animation: 'sit',
+        tailPose: 'low',
+        timeSec: t,
+      });
+      drawVetNotCharacter(ctx, {
+        id: 'VETNOT_VET_FEMALE_01',
+        x: 345,
+        y: 1445,
+        scale: 1.56,
+        angle: 'front',
+        expression: 'concerned',
+        animation: sIdx === 6 ? 'stopGesture' : localT < 2.2 ? 'explainClinic' : 'pointPanel',
+        vetGender: 'female',
+        timeSec: t,
+      });
+      drawMilkOrWaterBowl(ctx, 505, 1478, 'milk', t, true);
+    } else {
+      let humanAnim: CharacterAnimation = 'thinkingChin';
+      let humanExpr: CharacterExpression = 'curious';
+      let petX = 685;
+      let petAnim: CharacterAnimation = 'sit';
+      let petExpr: CharacterExpression = 'curious';
+      let tailPose: 'upright' | 'question' | 'swish' | 'low' = 'question';
+
+      if (sIdx === 0) {
+        petX = lerp(745, 650, smootherstep01(p));
+        petAnim = 'walk';
+        petExpr = 'curious';
+        tailPose = 'question';
+        humanAnim = 'thinkingChin';
+        humanExpr = 'curious';
+      } else if (sIdx === 2) {
+        petX = 710;
+        petAnim = 'sit';
+        petExpr = 'curious';
+        tailPose = 'question';
+        humanAnim = 'stopGesture';
+        humanExpr = 'concerned';
+      } else if (sIdx === 3) {
+        petX = 680;
+        petAnim = 'crouchHide';
+        petExpr = 'discomfort';
+        tailPose = 'low';
+        humanAnim = 'thinkingChin';
+        humanExpr = 'concerned';
+      } else if (sIdx === 4) {
+        petX = 710;
+        petAnim = 'sit';
+        petExpr = 'happy';
+        tailPose = 'upright';
+        humanAnim = 'pointPanel';
+        humanExpr = 'happy';
+      } else if (sIdx === 5) {
+        petX = 695;
+        petAnim = 'liePurr';
+        petExpr = 'happy';
+        tailPose = 'upright';
+        humanAnim = 'waveHello';
+        humanExpr = 'happy';
+      } else {
+        petX = 710;
+        petAnim = 'pawPlay';
+        petExpr = 'happy';
+        tailPose = 'upright';
+        humanAnim = 'waveHello';
+        humanExpr = 'happy';
+      }
+
+      drawVetNotCharacter(ctx, {
+        id: 'VETNOT_OWNER_FEMALE_01',
+        x: 270,
+        y: 1445,
+        scale: 1.54,
+        angle: 'frontThreeQuarter',
+        expression: humanExpr,
+        animation: humanAnim,
+        timeSec: t,
+      });
+
+      drawVetNotCharacter(ctx, {
+        id: 'VETNOT_CAT_01',
+        x: petX,
+        y: 1425,
+        scale: 1.88,
+        angle: 'sideLeft',
+        expression: petExpr,
+        animation: petAnim,
+        tailPose,
+        timeSec: t,
+      });
+
+      // Topic-specific floor props synced to narration!
+      if (sIdx === 0) {
+        drawMilkOrWaterBowl(ctx, 495, 1465, 'milk', t, false);
+        drawPointerCallout(ctx, 495, 1425, 505, 835, 'İNEK SÜTÜ KASESİ', localT - 0.1);
+      } else if (sIdx === 2) {
+        drawMilkOrWaterBowl(ctx, 495, 1465, 'milk', t, true);
+      } else if (sIdx === 3) {
+        // Subtle wavy discomfort rings around Mırmır's tummy
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+        ctx.lineWidth = 4;
+        for (let r = 0; r < 2; r++) {
+          const rp = (t * 1.4 + r * 0.5) % 1;
+          ctx.globalAlpha = (1 - rp) * 0.7;
+          ctx.beginPath();
+          ctx.ellipse(petX - 10, 1345, 70 + rp * 52, 42 + rp * 28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (sIdx === 4) {
+        drawMilkOrWaterBowl(ctx, 495, 1465, 'water', t, false);
+      } else if (sIdx === 5) {
+        drawKittenFormulaProp(ctx, 480, 1435, t);
+        for (let hi = 0; hi < 3; hi++) {
+          const hp = (t * 0.65 + hi * 0.34) % 1;
+          ctx.save();
+          ctx.globalAlpha = Math.sin(hp * Math.PI);
+          drawVectorIcon(ctx, 'heart', petX - 35 + hi * 38, 1135 - hp * 80, 28 + hi * 4, '#FB7185');
+          ctx.restore();
+        }
+      } else if (sIdx >= 8) {
+        drawMilkOrWaterBowl(ctx, 495, 1465, 'milk', t, false);
+      }
+    }
+
+    // Scene 3D Badges & Sticker Cards
+    if (sIdx === 0) {
+      draw3DPillBadge(ctx, 'KEDİLERE SÜT VERİLİR Mİ?', VET_NOT_PALETTE.goldBright, INK, CANVAS_WIDTH / 2, 425, 1, 38);
+    } else if (sIdx === 2) {
+      draw3DPillBadge(ctx, 'ASIL SORUN: LAKTOZ', VET_NOT_PALETTE.red, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 40);
+      drawStickerCard(ctx, 540, 665, 760, 148, -0.012, localT - 0.06, (c, w, h) => {
+        const iw = w - 30;
+        const ih = h - 30;
+        c.fillStyle = '#FFF1F2';
+        c.beginPath();
+        c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+        c.fill();
+        drawVectorIcon(c, 'ban', -iw / 2 + 64, 0, 56, VET_NOT_PALETTE.red, t);
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillStyle = INK;
+        c.font = getCanvasFont(900, 26, 'rounded');
+        c.fillText('Laktozu sindiremezler', -iw / 2 + 116, -16);
+        c.fillStyle = '#334155';
+        c.font = getCanvasFont(700, 20, 'rounded');
+        c.fillText('Yetişkin kediler süt şekerini parçalayamaz', -iw / 2 + 116, 18);
+      });
+    } else if (sIdx === 3) {
+      draw3DPillBadge(ctx, 'SİNDİRİM SORUNLARI', '#D97706', '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 40);
+      drawStickerCard(ctx, 540, 665, 760, 148, 0.01, localT - 0.06, (c, w, h) => {
+        const iw = w - 30;
+        const ih = h - 30;
+        c.fillStyle = '#FEF3C7';
+        c.beginPath();
+        c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+        c.fill();
+        drawVectorIcon(c, 'warning', -iw / 2 + 64, 0, 54, '#D97706', t);
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillStyle = INK;
+        c.font = getCanvasFont(900, 26, 'rounded');
+        c.fillText('Gaz, şişkinlik ve ishal', -iw / 2 + 116, -16);
+        c.fillStyle = '#334155';
+        c.font = getCanvasFont(700, 20, 'rounded');
+        c.fillText('İnek sütü midede rahatsızlık yapabilir', -iw / 2 + 116, 18);
+      });
+    } else if (sIdx === 4) {
+      draw3DPillBadge(ctx, 'EN SAĞLIKLI: TAZE SU', VET_NOT_PALETTE.teal, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 40);
+      drawStickerCard(ctx, 540, 665, 760, 148, -0.01, localT - 0.06, (c, w, h) => {
+        const iw = w - 30;
+        const ih = h - 30;
+        c.fillStyle = '#ECFDF5';
+        c.beginPath();
+        c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+        c.fill();
+        drawVectorIcon(c, 'check', -iw / 2 + 64, 0, 56, VET_NOT_PALETTE.teal, t);
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillStyle = INK;
+        c.font = getCanvasFont(900, 26, 'rounded');
+        c.fillText('Her zaman taze su', -iw / 2 + 116, -16);
+        c.fillStyle = '#334155';
+        c.font = getCanvasFont(700, 20, 'rounded');
+        c.fillText('Sıvı ihtiyacı için en güvenli seçim', -iw / 2 + 116, 18);
+      });
+    } else if (sIdx === 5) {
+      draw3DPillBadge(ctx, 'YAVRU KEDİ İSTİSNASI', VET_NOT_PALETTE.goldBright, INK, CANVAS_WIDTH / 2, 425, localT, 39);
+      drawStickerCard(ctx, 540, 665, 770, 148, 0.01, localT - 0.06, (c, w, h) => {
+        const iw = w - 30;
+        const ih = h - 30;
+        c.fillStyle = '#EFF6FF';
+        c.beginPath();
+        c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+        c.fill();
+        drawVectorIcon(c, 'heart', -iw / 2 + 64, 0, 54, '#FB7185', t);
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillStyle = INK;
+        c.font = getCanvasFont(900, 25, 'rounded');
+        c.fillText('Özel yavru kedi süt tozu', -iw / 2 + 116, -16);
+        c.fillStyle = '#334155';
+        c.font = getCanvasFont(700, 20, 'rounded');
+        c.fillText('Anne sütü yoksa özel formül kullanın', -iw / 2 + 116, 18);
+      });
+    } else if (isClinic) {
+      draw3DPillBadge(ctx, 'NE ZAMAN VETERİNER?', VET_NOT_PALETTE.red, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 40);
+      drawStickerCard(ctx, 415, 670, 680, 160, -0.012, localT - 0.08, (c, w, h) => {
+        const iw = w - 30;
+        const ih = h - 30;
+        c.fillStyle = '#FFF1F2';
+        c.beginPath();
+        c.roundRect(-iw / 2, -ih / 2, iw, ih, 18);
+        c.fill();
+        drawVectorIcon(c, 'medicalCross', -iw / 2 + 64, 0, 56, VET_NOT_PALETTE.red, t);
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillStyle = INK;
+        c.font = getCanvasFont(900, 25, 'rounded');
+        c.fillText('Kusma, ishal veya halsizlik', -iw / 2 + 116, -18);
+        c.fillStyle = '#334155';
+        c.font = getCanvasFont(700, 20, 'rounded');
+        c.fillText('Vakit kaybetmeden hekime danışın', -iw / 2 + 116, 20);
+      });
+      drawDoctorPhonePop(ctx, localT, t);
+    } else {
+      draw3DPillBadge(ctx, 'SÜT KOKUSUNA KOŞAR MI?', VET_NOT_PALETTE.teal, '#FFFFFF', CANVAS_WIDTH / 2, 425, localT, 38);
+      drawStickerCard(ctx, 540, 675, 780, 220, -0.012, localT - 0.08, (c, w, h) => {
+        const iw = w - 34;
+        const ih = h - 34;
+        c.fillStyle = '#F8FAFC';
+        c.beginPath();
+        c.roundRect(-iw / 2, -ih / 2, iw, ih, 20);
+        c.fill();
+        ['EVET, KOŞAR', 'HAYIR'].forEach((opt, i) => {
+          const ox = i === 0 ? -180 : 180;
+          const bg = i === 0 ? '#FEF3C7' : '#CCFBF1';
+          c.fillStyle = bg;
+          c.strokeStyle = INK;
+          c.lineWidth = 4.5;
+          c.beginPath();
+          c.roundRect(ox - 165, -70, 330, 140, 22);
+          c.fill();
+          c.stroke();
+          c.fillStyle = i === 0 ? VET_NOT_PALETTE.goldBright : VET_NOT_PALETTE.teal;
+          c.beginPath();
+          c.arc(ox, -24, 24, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          c.fillStyle = i === 0 ? INK : '#FFFFFF';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.font = getCanvasFont(900, 26, 'rounded');
+          c.fillText(String(i + 1), ox, -22);
+          c.fillStyle = INK;
+          c.font = getCanvasFont(900, 26, 'rounded');
+          c.fillText(opt, ox, 36);
+        });
+      });
+    }
+
+    ctx.restore();
+  }
+
+  drawCompactBrandBadge(ctx, sIdx === 1 ? 'dark' : 'light');
   if (activeSentence) {
     drawTopReferenceSubtitles(ctx, activeSentence.words, t, isWarning, subtitleSettings);
   }
@@ -1932,7 +2767,11 @@ export function renderReferenceProductionFrame(
   const clampedTime = Math.max(0, Math.min(timeline.durationSec, timeSec));
 
   ctx.save();
-  if (project.id === 'catKneading') {
+  if (project.id === 'catMilkLactose') {
+    renderCatMilkLactoseV4(ctx, timeline, clampedTime, subtitleSettings);
+  } else if (project.id === 'catPreferMen') {
+    renderCatPreferMenV4(ctx, timeline, clampedTime, subtitleSettings);
+  } else if (project.id === 'catKneading') {
     renderCatKneadingV4(ctx, project, timeline, clampedTime, subtitleSettings);
   } else if (project.id === 'dogDisease') {
     renderApprovedDogDisease(ctx, timeline, clampedTime, subtitleSettings);

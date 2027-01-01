@@ -2,6 +2,7 @@ import {
   VET_NOT_PALETTE,
   WIDESCREEN_HEIGHT,
   WIDESCREEN_WIDTH,
+  drawVetNotBrandLockup,
   getCanvasFont,
   lerp,
   smootherstep01,
@@ -328,48 +329,8 @@ export function drawWidescreenTopBar(
   const formattedLabel = formatLabel(categoryLabel, typography?.caseMode);
 
   ctx.save();
-  // Left paw + VET NOT wordmark
-  ctx.fillStyle = VET_NOT_PALETTE.teal;
-  const px = 72;
-  const py = 54;
-  ctx.save();
-  ctx.translate(px, py);
-  ctx.rotate(-0.12);
-  ctx.beginPath();
-  ctx.ellipse(0, 8, 15, 12.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  for (const [dx, dy, rot, rx, ry] of [
-    [-16, -6, -0.52, 5.2, 7.2],
-    [-6, -15, -0.18, 5.4, 7.8],
-    [6, -15, 0.18, 5.4, 7.8],
-    [16, -5, 0.52, 5.2, 7.2],
-  ]) {
-    ctx.save();
-    ctx.translate(dx, dy);
-    ctx.rotate(rot);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.restore();
-
-  const textX = 108;
-  const textY = 52;
-  ctx.fillStyle = VET_NOT_PALETTE.ink;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.font = getCanvasFont(700, 36 * Math.min(1.15, Math.max(0.85, scale)), 'sans');
-  ctx.fillText('VET NOT', textX, textY);
-  const logoW = ctx.measureText('VET NOT').width;
-
-  ctx.strokeStyle = VET_NOT_PALETTE.teal;
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(textX - 2, textY + 23);
-  ctx.quadraticCurveTo(textX + logoW * 0.5, textY + 15, textX + logoW + 2, textY + 23);
-  ctx.stroke();
+  // Left Vet Not brand lockup + disclaimer pill
+  drawVetNotBrandLockup(ctx, 44, 24, 0.96, 'light');
 
   // Center Gold Category Pill
   ctx.font = getCanvasFont(800, 23 * Math.min(1.15, Math.max(0.85, scale)), fontFam);

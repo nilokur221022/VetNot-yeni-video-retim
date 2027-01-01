@@ -113,3 +113,91 @@ export function easeOutCubic(t: number): number {
   const x = clamp01(t);
   return 1 - Math.pow(1 - x, 3);
 }
+
+/**
+ * Draws the official Vet Not brand lockup matching the approved reference image:
+ * tilted teal paw + clean "Vet Not" wordmark + arched underline + cream disclaimer pill.
+ */
+export function drawVetNotBrandLockup(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale = 1,
+  variant: 'light' | 'dark' = 'light'
+): void {
+  const pawColor = variant === 'dark' ? VET_NOT_PALETTE.mint : VET_NOT_PALETTE.teal;
+  const wordColor = variant === 'dark' ? '#FFFFFF' : VET_NOT_PALETTE.ink;
+  const swooshColor = variant === 'dark' ? VET_NOT_PALETTE.mint : VET_NOT_PALETTE.teal;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // 1. Solid tilted paw icon (no harsh outer circle or border)
+  ctx.save();
+  ctx.translate(22, 24);
+  ctx.rotate(-0.18);
+  ctx.fillStyle = pawColor;
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 13.5, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [dx, dy, rot, rx, ry] of [
+    [-14.5, -5.5, -0.5, 4.6, 6.5],
+    [-5.5, -13.5, -0.16, 4.8, 7.0],
+    [5.5, -13.5, 0.16, 4.8, 7.0],
+    [14.5, -4.8, 0.5, 4.6, 6.5],
+  ]) {
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 2. Clean title-case "Vet Not" wordmark
+  const textX = 56;
+  const textY = 23;
+  ctx.fillStyle = wordColor;
+  ctx.font = getCanvasFont(600, 39, 'sans');
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Vet Not', textX, textY);
+  const logoW = ctx.measureText('Vet Not').width;
+
+  // 3. Smooth arched underline swoosh under "Vet Not"
+  ctx.strokeStyle = swooshColor;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(textX - 1, textY + 25);
+  ctx.quadraticCurveTo(textX + logoW * 0.5, textY + 17, textX + logoW + 2, textY + 25);
+  ctx.stroke();
+
+  // 4. Warm cream disclaimer pill right beneath logo
+  const disclaimer = 'Genel bilgilendirme amaçlıdır';
+  ctx.font = getCanvasFont(500, 18.5, 'sans');
+  const dW = ctx.measureText(disclaimer).width;
+  const pillX = 4;
+  const pillY = 59;
+  const pillW = Math.max(246, dW + 30);
+  const pillH = 31;
+
+  ctx.fillStyle = VET_NOT_PALETTE.cream;
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.6)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, pillH, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = VET_NOT_PALETTE.ink;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(disclaimer, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+  ctx.restore();
+}
+

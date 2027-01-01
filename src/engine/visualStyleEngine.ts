@@ -4,6 +4,7 @@ import {
   CanvasFontFamily,
   MoodAtmosphere,
   VET_NOT_PALETTE,
+  drawVetNotBrandLockup,
   getCanvasFont,
   lerp,
   smootherstep01,
@@ -485,51 +486,7 @@ export function drawTopBrandBar(
   const formattedLabel = formatCardLabel(categoryLabel, typography?.caseMode);
 
   ctx.save();
-  // Solid teal paw icon matching reference logo (no dark outline)
-  ctx.fillStyle = VET_NOT_PALETTE.teal;
-  const px = 68;
-  const py = 56;
-  ctx.save();
-  ctx.translate(px, py);
-  ctx.rotate(-0.12);
-  // Main central pad
-  ctx.beginPath();
-  ctx.ellipse(0, 8, 15, 12.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Four distinct angled toe pads
-  for (const [dx, dy, rot, rx, ry] of [
-    [-16, -6, -0.52, 5.2, 7.2],
-    [-6, -15, -0.18, 5.4, 7.8],
-    [6, -15, 0.18, 5.4, 7.8],
-    [16, -5, 0.52, 5.2, 7.2],
-  ]) {
-    ctx.save();
-    ctx.translate(dx, dy);
-    ctx.rotate(rot);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.restore();
-
-  // Crisp "VET NOT" wordmark + arched teal underline swash matching reference logo
-  const textX = 104;
-  const textY = 54;
-  ctx.fillStyle = VET_NOT_PALETTE.ink;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.font = getCanvasFont(600, 36 * Math.min(1.15, Math.max(0.85, scale)), 'sans');
-  ctx.fillText('VET NOT', textX, textY);
-  const logoW = ctx.measureText('VET NOT').width;
-
-  ctx.strokeStyle = VET_NOT_PALETTE.teal;
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(textX - 2, textY + 23);
-  ctx.quadraticCurveTo(textX + logoW * 0.5, textY + 15, textX + logoW + 2, textY + 23);
-  ctx.stroke();
+  drawVetNotBrandLockup(ctx, 40, 28, 0.96, 'light');
 
   // Top-center gold category pill (with subtle animated shine & pulse)
   ctx.font = getCanvasFont(800, 22 * Math.min(1.15, Math.max(0.85, scale)), fontFam);
